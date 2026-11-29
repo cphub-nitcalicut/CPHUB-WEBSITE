@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { escapeIlikePattern } from '@/lib/codeforces'
 import { createClient } from '@/lib/supabase/server'
 
@@ -29,6 +29,26 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
   }
 
   return data as UserProfile | null
+}
+
+/**
+ * Returns the authenticated Supabase user and their public.users profile, or null if signed out.
+ */
+export async function getAuthenticatedProfile(): Promise<{
+  user: User
+  profile: UserProfile | null
+} | null> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    return null
+  }
+
+  const profile = await getUserProfile(user.id)
+  return { user, profile }
 }
 
 /**

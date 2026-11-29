@@ -111,3 +111,138 @@ grant update (name) on public.users to authenticated;
 -- Row Level Security: cf_verifications (no policies = no client access)
 alter table public.cf_verifications enable row level security;
 revoke all on public.cf_verifications from anon, authenticated;
+
+-- ============================================================
+-- Events & Event Registrations
+-- ============================================================
+
+create type registration_status as enum ('registered', 'banned', 'withdrawn');
+
+create table public.events (
+  id uuid primary key default gen_random_uuid(),
+  slug text unique not null,
+  title text not null,
+  description text,
+  cf_group_url text,
+  whatsapp_group_url text,
+  is_registration_open boolean not null default true,
+  created_by uuid not null references public.users(id) on delete restrict,
+  created_at timestamptz not null default now()
+);
+
+create table public.event_registrations (
+  event_id uuid not null references public.events(id) on delete cascade,
+  user_id uuid not null references public.users(id) on delete cascade,
+  status registration_status not null default 'registered',
+  registered_at timestamptz not null default now(),
+  primary key (event_id, user_id)
+);
+
+-- Row Level Security: events
+alter table public.events enable row level security;
+
+create policy "read events" on public.events
+  for select using (true);
+
+create policy "leads create events" on public.events
+  for insert with check (
+    created_by = auth.uid()
+    and exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role = 'lead'
+    )
+  );
+
+create policy "leads update events" on public.events
+  for update using (
+    exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role = 'lead'
+    )
+  );
+
+-- Hide invite links from direct client queries; server returns them only to registered users
+revoke select on public.events from anon, authenticated;
+grant select (id, slug, title, description, is_registration_open, created_by, created_at)
+  on public.events to anon, authenticated;
+
+-- Row Level Security: event_registrations
+alter table public.event_registrations enable row level security;
+
+create policy "read own or lead registrations" on public.event_registrations
+  for select using (
+    auth.uid() = user_id
+    or exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role = 'lead'
+    )
+  );
+
+create policy "verified users register for open events" on public.event_registrations
+  for insert with check (
+    auth.uid() = user_id
+    and status = 'registered'
+    and exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.cf_handle is not null
+    )
+    and exists (
+      select 1 from public.events e
+      where e.id = event_id and e.is_registration_open = true
+    )
+  );
+
+-- ============================================================
+-- Contests
+-- ============================================================
+
+create type contest_status as enum ('upcoming', 'past', 'cancelled');
+
+create table public.contests (
+  id uuid primary key default gen_random_uuid(),
+  event_id uuid not null references public.events(id) on delete cascade,
+  contest_url text,
+  title text not null,
+  description text,
+  starts_at timestamptz not null,
+  status contest_status not null default 'upcoming',
+  created_by uuid not null references public.users(id) on delete restrict,
+  created_at timestamptz not null default now()
+);
+
+create index contests_event_id_starts_at_idx
+  on public.contests (event_id, starts_at);
+
+-- Row Level Security: contests
+alter table public.contests enable row level security;
+
+create policy "registered users and staff read contests" on public.contests
+  for select using (
+    exists (
+      select 1 from public.event_registrations r
+      where r.event_id = contests.event_id
+        and r.user_id = auth.uid()
+        and r.status = 'registered'
+    )
+    or exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role in ('member', 'lead')
+    )
+  );
+
+create policy "members and leads create contests" on public.contests
+  for insert with check (
+    created_by = auth.uid()
+    and exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role in ('member', 'lead')
+    )
+  );
+
+create policy "members and leads update contests" on public.contests
+  for update using (
+    exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role in ('member', 'lead')
+    )
+  );
