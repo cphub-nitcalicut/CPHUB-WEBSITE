@@ -5,8 +5,9 @@ import { CreateContestPanel } from '@/components/create-contest-panel'
 import { CreateEventPanel } from '@/components/create-event-panel'
 import { EventLeadControls } from '@/components/event-lead-controls'
 import { ManagePointEventsPanel } from '@/components/manage-point-events-panel'
+import { ManageUsersPanel } from '@/components/manage-users-panel'
 import { RecomputeLeaderboardButton } from '@/components/recompute-leaderboard-button'
-import type { UserRole } from '@/types/auth'
+import type { UserProfile, UserRole } from '@/types/auth'
 import type {
   AdminContestRecord,
   EventSummary,
@@ -16,10 +17,12 @@ import type {
 
 interface AdminViewProps {
   role: UserRole
+  currentUserId: string
   events: EventSummary[]
   contests: AdminContestRecord[]
   pointEvents: PointEventRecord[]
   participantsByEvent: Record<string, RegisteredParticipant[]>
+  users: UserProfile[]
 }
 
 /**
@@ -27,10 +30,12 @@ interface AdminViewProps {
  */
 export function AdminView({
   role,
+  currentUserId,
   events,
   contests,
   pointEvents,
   participantsByEvent,
+  users,
 }: AdminViewProps) {
   const isLead = role === 'lead'
 
@@ -132,12 +137,16 @@ export function AdminView({
         </section>
 
         {isLead ? (
-          <ManagePointEventsPanel
-            events={events}
-            contests={contests}
-            pointEvents={pointEvents}
-            participantsByEvent={participantsByEvent}
-          />
+          <>
+            <ManagePointEventsPanel
+              events={events}
+              contests={contests}
+              pointEvents={pointEvents}
+              participantsByEvent={participantsByEvent}
+            />
+
+            <ManageUsersPanel currentUserId={currentUserId} users={users} />
+          </>
         ) : null}
       </main>
     </div>

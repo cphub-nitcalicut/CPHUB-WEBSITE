@@ -64,10 +64,11 @@ It handles NITC-only Google authentication, Codeforces handle ownership verifica
   - **CP-HUB Member** (`Separate Ranklists` default splitting **Participants** vs **CP-HUB Members**, `Participants Only`, `CP-HUB Members Only`, or `Combined Ranklist`)
   - Leads are shown simply as **Member** on the public leaderboard.
 
-### 8. Lead-Only Individual Point Events Ledger (`/admin`)
+### 8. Lead-Only Individual Point Events Ledger & User Role Management (`/admin`)
 - **Leads only** can inspect all `point_events`, filter by Event/Contest, search by handle/name/remark, and sort by date, points, or contest.
 - Leads can **+ Add Manual Points** (positive bonuses or negative penalties) linked to an event (and optionally a specific contest) with an optional `remark` (e.g., `"Hosted Round 2"`).
 - Leads can **Void / Restore** (`is_voided`) or permanently **Delete** individual `point_events`; every change automatically recomputes that event's leaderboard.
+- Leads can also **promote or demote any other user** (`user`, `member`, `lead`) from the **Manage User Roles** table in `/admin` (self-role edits are blocked to prevent accidental lockout).
 
 ---
 
@@ -81,6 +82,7 @@ It handles NITC-only Google authentication, Codeforces handle ownership verifica
 | Create contests, update contest status, upload ranklists, recompute leaderboards | No | Yes | Yes |
 | Create events, close/reopen registrations, set current season | No | No | Yes |
 | View, add manual bonuses (`remark`), void/restore, or delete individual `point_events` | No | No | Yes |
+| Promote or demote other users' roles (`user` / `member` / `lead`) | No | No | Yes |
 
 ---
 
@@ -193,6 +195,7 @@ All non-2xx API responses return `{ "error": "..." }`.
 | `/api/point-events` | `POST` | `lead` | Adds manual bonus/adjustment with optional `remark` & recomputes leaderboard |
 | `/api/point-events/[id]` | `PATCH` | `lead` | Sets `isVoided` on a `point_event` & recomputes leaderboard |
 | `/api/point-events/[id]` | `DELETE` | `lead` | Deletes a `point_event` & recomputes leaderboard |
+| `/api/users/[id]/role` | `PATCH` | `lead` | Updates another user's role (`user` / `member` / `lead`) |
 
 ---
 
