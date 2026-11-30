@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { normalizeSlug } from '@/shared/slug'
+import { normalizeSlug } from '@/lib/format'
 
 /**
  * Collapsible form allowing club leads to create a new event from /admin.

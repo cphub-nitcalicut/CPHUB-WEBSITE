@@ -1,4 +1,4 @@
-import { createAdminClient } from '@/backend/supabase/admin'
+import { createAdminClient } from '@/lib/supabase/admin'
 import type { UserRole } from '@/types/auth'
 import type { LeaderboardEntry } from '@/types/events'
 

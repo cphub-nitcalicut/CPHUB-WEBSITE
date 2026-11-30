@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
-import { fetchCodeforcesUser } from '@/backend/services/codeforces'
-import { getAuthenticatedProfile } from '@/backend/services/users'
-import { DashboardView } from '@/frontend/views/dashboard-view'
+import { fetchCodeforcesUser } from '@/lib/services/codeforces'
+import { getAuthenticatedProfile } from '@/lib/services/users'
+import { DashboardView } from '@/components/views/dashboard-view'
 
 export default async function DashboardPage() {
   const auth = await getAuthenticatedProfile()

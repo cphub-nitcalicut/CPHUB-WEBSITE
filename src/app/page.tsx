@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
-import { createClient } from '@/backend/supabase/server'
-import { AuthCard } from '@/frontend/components/auth-card'
+import { createClient } from '@/lib/supabase/server'
+import { AuthCard } from '@/components/auth-card'
 
 export default async function HomePage() {
   const supabase = await createClient()

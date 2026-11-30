@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { AppNav } from '@/frontend/components/app-nav'
+import { AppNav } from '@/components/app-nav'
 import type { UserRole } from '@/types/auth'
 
 interface NoCurrentSeasonViewProps {

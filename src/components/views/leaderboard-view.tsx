@@ -1,6 +1,6 @@
 import Link from 'next/link'
-import { AppNav } from '@/frontend/components/app-nav'
-import { EventLeaderboard } from '@/frontend/components/event-leaderboard'
+import { AppNav } from '@/components/app-nav'
+import { EventLeaderboard } from '@/components/event-leaderboard'
 import type { UserRole } from '@/types/auth'
 import type { EventSummary, LeaderboardEntry } from '@/types/events'
 

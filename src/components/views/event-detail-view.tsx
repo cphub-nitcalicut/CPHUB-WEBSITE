@@ -1,8 +1,8 @@
 import Link from 'next/link'
-import { AppNav } from '@/frontend/components/app-nav'
-import { EventLeaderboard } from '@/frontend/components/event-leaderboard'
-import { EventRegisterButton } from '@/frontend/components/event-register-button'
-import { formatContestDateTime } from '@/frontend/lib/format'
+import { AppNav } from '@/components/app-nav'
+import { EventLeaderboard } from '@/components/event-leaderboard'
+import { EventRegisterButton } from '@/components/event-register-button'
+import { formatContestDateTime } from '@/lib/format'
 import type { UserRole } from '@/types/auth'
 import type { ContestRecord, EventDetail } from '@/types/events'
 

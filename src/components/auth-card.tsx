@@ -1,4 +1,4 @@
-import { GoogleSignInButton } from '@/frontend/components/google-sign-in-button'
+import { GoogleSignInButton } from '@/components/google-sign-in-button'
 
 interface AuthCardProps {
   error?: string

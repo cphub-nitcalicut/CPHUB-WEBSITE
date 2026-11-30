@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { createBrowserSupabaseClient } from '@/frontend/lib/supabase-browser'
+import { createBrowserSupabaseClient } from '@/lib/supabase/client'
 
 interface GoogleSignInButtonProps {
   nextPath?: string

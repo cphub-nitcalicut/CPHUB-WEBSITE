@@ -1,11 +1,11 @@
 import { redirect } from 'next/navigation'
-import { getContestsForAdmin, getEventsForUser } from '@/backend/services/events'
+import { getContestsForAdmin, getEventsForUser } from '@/lib/services/events'
 import {
   getPointEventsForAdmin,
   getRegisteredParticipantsByEvent,
-} from '@/backend/services/point-events'
-import { getAuthenticatedProfile } from '@/backend/services/users'
-import { AdminView } from '@/frontend/views/admin-view'
+} from '@/lib/services/point-events'
+import { getAuthenticatedProfile } from '@/lib/services/users'
+import { AdminView } from '@/components/views/admin-view'
 
 export default async function AdminPage() {
   const auth = await getAuthenticatedProfile()

@@ -1,5 +1,5 @@
-import { recomputeEventLeaderboard } from '@/backend/services/leaderboard'
-import { createAdminClient } from '@/backend/supabase/admin'
+import { recomputeEventLeaderboard } from '@/lib/services/leaderboard'
+import { createAdminClient } from '@/lib/supabase/admin'
 import type {
   AdminContestRecord,
   EventSummary,

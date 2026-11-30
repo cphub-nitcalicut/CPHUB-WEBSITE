@@ -1,9 +1,9 @@
 import { redirect } from 'next/navigation'
-import { getCurrentSeasonEvent } from '@/backend/services/events'
-import { getEventLeaderboard } from '@/backend/services/leaderboard'
-import { getAuthenticatedProfile } from '@/backend/services/users'
-import { LeaderboardView } from '@/frontend/views/leaderboard-view'
-import { NoCurrentSeasonView } from '@/frontend/views/no-current-season-view'
+import { getCurrentSeasonEvent } from '@/lib/services/events'
+import { getEventLeaderboard } from '@/lib/services/leaderboard'
+import { getAuthenticatedProfile } from '@/lib/services/users'
+import { LeaderboardView } from '@/components/views/leaderboard-view'
+import { NoCurrentSeasonView } from '@/components/views/no-current-season-view'
 
 export default async function LeaderboardPage() {
   const auth = await getAuthenticatedProfile()

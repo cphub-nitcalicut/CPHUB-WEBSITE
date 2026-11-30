@@ -1,11 +1,11 @@
 import Link from 'next/link'
-import { AdminContestCard } from '@/frontend/components/admin-contest-card'
-import { AppNav } from '@/frontend/components/app-nav'
-import { CreateContestPanel } from '@/frontend/components/create-contest-panel'
-import { CreateEventPanel } from '@/frontend/components/create-event-panel'
-import { EventLeadControls } from '@/frontend/components/event-lead-controls'
-import { ManagePointEventsPanel } from '@/frontend/components/manage-point-events-panel'
-import { RecomputeLeaderboardButton } from '@/frontend/components/recompute-leaderboard-button'
+import { AdminContestCard } from '@/components/admin-contest-card'
+import { AppNav } from '@/components/app-nav'
+import { CreateContestPanel } from '@/components/create-contest-panel'
+import { CreateEventPanel } from '@/components/create-event-panel'
+import { EventLeadControls } from '@/components/event-lead-controls'
+import { ManagePointEventsPanel } from '@/components/manage-point-events-panel'
+import { RecomputeLeaderboardButton } from '@/components/recompute-leaderboard-button'
 import type { UserRole } from '@/types/auth'
 import type {
   AdminContestRecord,

@@ -14,3 +14,14 @@ export function formatContestDateTime(iso: string): string {
   }
   return `${IST_DATE_TIME_FORMATTER.format(date)} IST`
 }
+
+/**
+ * Converts a title or input string into a URL-safe lowercase slug.
+ */
+export function normalizeSlug(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}

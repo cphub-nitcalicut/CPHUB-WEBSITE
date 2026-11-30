@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { AppNav } from '@/frontend/components/app-nav'
+import { AppNav } from '@/components/app-nav'
 import type { UserProfile } from '@/types/auth'
 import type { CodeforcesUser } from '@/types/codeforces'
 

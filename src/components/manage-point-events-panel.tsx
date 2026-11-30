@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
-import { formatContestDateTime } from '@/frontend/lib/format'
+import { formatContestDateTime } from '@/lib/format'
 import type {
   AdminContestRecord,
   EventSummary,

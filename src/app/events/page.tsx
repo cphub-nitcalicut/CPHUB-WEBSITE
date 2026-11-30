@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
-import { getEventsForUser } from '@/backend/services/events'
-import { getAuthenticatedProfile } from '@/backend/services/users'
-import { EventsView } from '@/frontend/views/events-view'
+import { getEventsForUser } from '@/lib/services/events'
+import { getAuthenticatedProfile } from '@/lib/services/users'
+import { EventsView } from '@/components/views/events-view'
 
 export default async function EventsPage() {
   const auth = await getAuthenticatedProfile()

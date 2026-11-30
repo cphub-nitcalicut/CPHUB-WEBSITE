@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
-import { getEventDetailForUser } from '@/backend/services/events'
-import { getAuthenticatedProfile } from '@/backend/services/users'
-import { EventDetailView } from '@/frontend/views/event-detail-view'
+import { getEventDetailForUser } from '@/lib/services/events'
+import { getAuthenticatedProfile } from '@/lib/services/users'
+import { EventDetailView } from '@/components/views/event-detail-view'
 
 interface EventDetailPageProps {
   params: Promise<{ slug: string }>

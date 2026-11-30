@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
-import { getCurrentSeasonEvent } from '@/backend/services/events'
-import { getAuthenticatedProfile } from '@/backend/services/users'
-import { NoCurrentSeasonView } from '@/frontend/views/no-current-season-view'
+import { getCurrentSeasonEvent } from '@/lib/services/events'
+import { getAuthenticatedProfile } from '@/lib/services/users'
+import { NoCurrentSeasonView } from '@/components/views/no-current-season-view'
 
 export default async function CodysseyPage() {
   const auth = await getAuthenticatedProfile()

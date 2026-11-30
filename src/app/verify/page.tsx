@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
-import { getAuthenticatedProfile } from '@/backend/services/users'
-import { createAdminClient } from '@/backend/supabase/admin'
-import { CodeforcesVerifyCard } from '@/frontend/components/codeforces-verify-card'
+import { getAuthenticatedProfile } from '@/lib/services/users'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { CodeforcesVerifyCard } from '@/components/codeforces-verify-card'
 import type { PendingVerificationState } from '@/types/codeforces'
 
 export default async function VerifyPage() {

@@ -1,6 +1,6 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js'
-import { escapeIlikePattern } from '@/backend/services/codeforces'
-import { createClient } from '@/backend/supabase/server'
+import { escapeIlikePattern } from '@/lib/services/codeforces'
+import { createClient } from '@/lib/supabase/server'
 import type { UserProfile } from '@/types/auth'
 
 /**

@@ -1,76 +1,40 @@
-# CP-HUB Architecture & Team Split
+# CP-HUB Architecture & Design Notes
 
-This repository separates **Backend** and **Frontend** responsibilities into literal `src/backend/` and `src/frontend/` folders, connected via a shared TypeScript contract (`src/types/`) and Next.js App Router glue (`src/app/`).
+This project follows the standard **Next.js App Router** layout (`src/app/`, `src/components/`, `src/lib/`, `src/types/`).
 
-## Folder Ownership
+## Directory Conventions
 
-### Shared Contract (Agreed by Both Teams)
-- `src/types/` — Pure TypeScript interfaces/unions only (zero runtime imports):
-  - `auth.ts` (`UserRole`, `UserProfile`)
-  - `codeforces.ts` (`CodeforcesUser`, `PendingVerificationState`)
-  - `events.ts` (`RegistrationStatus`, `ContestStatus`, `ContestRecord`, `AdminContestRecord`, `EventSummary`, `EventDetail`, `EventOption`, `RanklistUploadResult`, `LeaderboardEntry`, `PointEventSort`, `RegisteredParticipant`, `PointEventRecord`)
-- `src/shared/` — Pure environment-agnostic utilities (`slug.ts`).
-
----
-
-### Backend Team (`src/backend/` + `sqlCommands.sql`)
-Owns database schema, auth/session management, external APIs, business logic, and API route handlers:
-
-- `sqlCommands.sql` — PostgreSQL tables, triggers, indexes, and RLS policies.
-- `src/backend/supabase/` — Server-only Supabase clients & Next.js session proxy:
-  - `env.ts` (`getSupabaseEnv`, `getSupabaseServiceRoleKey`)
-  - `server.ts` (request-scoped cookie client)
-  - `admin.ts` (service-role client; **server-only**)
-  - `proxy.ts` (`updateSession` route guard)
-- `src/backend/services/` — Server-side queries and domain logic:
-  - `users.ts` (`getUserProfile`, `getAuthenticatedProfile`, `isHandleClaimedByAnotherUser`)
-  - `codeforces.ts` (`isValidCodeforcesHandle`, `fetchCodeforcesUser`)
-  - `events.ts` (`getEventsForUser`, `getEventDetailForUser`, `getCurrentSeasonEvent`, `setCurrentSeasonEvent`, `getContestsForAdmin`, validators)
-  - `formula.ts` (`compileRankFormula` safe math parser for `f(x)`)
-  - `ranklist.ts` (`parseRanklistSpreadsheet`, `applyContestRanklist`)
-  - `leaderboard.ts` (`recomputeEventLeaderboard`, `getEventLeaderboard`)
-  - `point-events.ts` (`getPointEventsForAdmin`, `getRegisteredParticipantsByEvent`, `createManualPointEvent`, `setPointEventVoidStatus`, `deletePointEvent`)
-- `src/backend/handlers/` — Full HTTP handlers for every API & auth endpoint:
-  - `auth-callback.ts` (`GET /auth/callback`), `auth-signout.ts` (`POST /auth/signout`)
-  - `codeforces-start.ts` (`POST`, `DELETE /api/codeforces/start`)
-  - `codeforces-verify.ts` (`POST /api/codeforces/verify`)
-  - `events.ts` (`POST /api/events`)
-  - `events-slug.ts` (`PATCH /api/events/[slug]`)
-  - `events-register.ts` (`POST /api/events/[slug]/register`)
-  - `events-recompute.ts` (`POST /api/events/[slug]/recompute`)
-  - `contests.ts` (`POST /api/contests`)
-  - `contests-id.ts` (`PATCH /api/contests/[id]`)
-  - `contests-ranklist.ts` (`POST /api/contests/[id]/ranklist` multipart `file` + `formula`)
-  - `point-events.ts` (`POST /api/point-events`, lead-only)
-  - `point-events-id.ts` (`PATCH`, `DELETE /api/point-events/[id]`, lead-only)
+- **`src/app/`** — App Router pages, layouts, and API/auth `route.ts` handlers.
+  - Pages are thin Server Components: they verify auth/role via `src/lib/services/users.ts`, fetch data via `src/lib/services/*`, and pass typed props to `src/components/views/*`.
+  - API endpoints live directly at `src/app/api/**/route.ts` and delegate domain logic to `src/lib/services/*`.
+- **`src/components/`** — UI layer (`views/` for full-page layouts, root `src/components/*.tsx` for reusable/interactive client components). Components never import server-only modules (`admin.ts`, `server.ts`, or `src/lib/services/*`).
+- **`src/lib/supabase/`** — Supabase helpers:
+  - `client.ts` — Browser client (`NEXT_PUBLIC_*` only)
+  - `server.ts` — Request-scoped SSR client using async `cookies()`
+  - `admin.ts` — Service-role client (`SUPABASE_SERVICE_ROLE_KEY`, **server-only**)
+  - `proxy.ts` — Session refresh & unauthenticated route redirects (called by `src/proxy.ts`)
+  - `request-origin.ts` — Proxy-aware origin resolution (`x-forwarded-host` / `x-forwarded-proto`) for production deployments such as Vercel
+- **`src/lib/services/`** — Server-side business logic (`users.ts`, `codeforces.ts`, `events.ts`, `formula.ts`, `ranklist.ts`, `leaderboard.ts`, `point-events.ts`).
+- **`src/types/`** — Pure TypeScript contracts (`auth.ts`, `codeforces.ts`, `events.ts`) shared between server routes and UI components.
 
 ---
 
-### Frontend Team (`src/frontend/`)
-Owns all UI components, page views, styling, client state, and `fetch('/api/...')` calls:
+## Security & Integrity Boundaries
 
-- `src/frontend/views/` — Page-level UI views receiving typed props from `src/app/**/page.tsx`:
-  - `dashboard-view.tsx` (`/dashboard`)
-  - `events-view.tsx` (`/events`)
-  - `event-detail-view.tsx` (`/events/[slug]`)
-  - `leaderboard-view.tsx` (`/leaderboard`)
-  - `no-current-season-view.tsx` (empty state when no active season is set)
-  - `admin-view.tsx` (`/admin`)
-- `src/frontend/components/` — Reusable & interactive (`'use client'`) components:
-  - `app-nav.tsx`, `auth-card.tsx`, `google-sign-in-button.tsx`, `codeforces-verify-card.tsx`
-  - `create-event-panel.tsx`, `event-lead-controls.tsx`, `event-register-button.tsx`, `recompute-leaderboard-button.tsx`, `event-leaderboard.tsx`
-  - `create-contest-panel.tsx`, `contest-status-control.tsx`, `admin-contest-card.tsx`, `manage-point-events-panel.tsx`
-- `src/frontend/lib/` — Client/UI helpers (`format.ts`, `supabase-browser.ts`).
-- `src/app/layout.tsx` & `src/app/globals.css` — Root shell and Tailwind CSS v4 styles.
-
----
-
-### Next.js Routing Glue (`src/app/` & `src/proxy.ts`)
-Next.js requires route files (`route.ts`, `page.tsx`, `proxy.ts`) in `src/app/` and `src/proxy.ts`:
-- Every `src/app/api/**/route.ts` and `src/app/auth/**/route.ts` is a 1-line re-export from `@/backend/handlers/*`.
-- Every `src/app/**/page.tsx` checks auth/role via `src/backend/services/*` and renders the matching `src/frontend/views/*` or `src/frontend/components/*`.
-
-## Rules of Thumb
-1. **`src/frontend/` must never import from `src/backend/`, and `src/backend/` must never import from `src/frontend/`.**
-2. **All `/api/*` handlers return `{ error: string }` on non-2xx responses.**
-3. **When adding a feature:** agree on `src/types/*` + `/api/*` JSON contracts first, then Backend (`src/backend/`) and Frontend (`src/frontend/`) work in parallel.
+1. **Email & Profile Enforcement (Postgres Triggers)**
+   - `handle_new_user()` restricts sign-ups to `@nitc.ac.in` and parses `batch_code` and `branch` from the institutional email format.
+   - `public.users` revokes client-side updates on `role` and `cf_handle`; only `name` is editable by authenticated users.
+2. **Invite Link Protection**
+   - `cf_group_url` and `whatsapp_group_url` on `public.events` are revoked from direct `anon` and `authenticated` `SELECT` queries.
+   - Server queries only populate those fields when `event_registrations.status = 'registered'`.
+3. **Server-Only Codeforces Verification**
+   - `public.cf_verifications` revokes all `anon` and `authenticated` permissions.
+   - Tokens (`cphub-<hex>`) expire in 15 minutes and are written/checked only on the server using `createAdminClient()`.
+4. **Safe Scoring Formula Evaluation**
+   - `compileRankFormula()` in `src/lib/services/formula.ts` uses a custom tokenizer and recursive-descent parser—never `eval()` or `Function()`.
+5. **Leaderboard & Ranklist Idempotency**
+   - `point_events_contest_user_key` guarantees at most one ranklist entry (`rank is not null`) per `(contest_id, user_id)`, while allowing any number of manual bonus/adjustment rows (`rank is null`).
+   - Re-uploading a contest ranklist replaces only rows with `rank is not null`, preserving manual bonuses.
+   - `public.recompute_event_leaderboard(uuid)` atomically rebuilds `public.event_leaderboard` from active registrations (`status = 'registered'`) and non-voided `point_events` (`is_voided = false`).
+6. **Public Leaderboard Role Privacy**
+   - `LeaderboardEntry` exposes only `isMember: boolean` (`role !== 'user'`), signaling both `member` and `lead` accounts uniformly as **Member** on leaderboards.

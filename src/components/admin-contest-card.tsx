@@ -2,8 +2,8 @@
 
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { ContestStatusControl } from '@/frontend/components/contest-status-control'
-import { formatContestDateTime } from '@/frontend/lib/format'
+import { ContestStatusControl } from '@/components/contest-status-control'
+import { formatContestDateTime } from '@/lib/format'
 import type { AdminContestRecord, RanklistUploadResult } from '@/types/events'
 
 interface AdminContestCardProps {
