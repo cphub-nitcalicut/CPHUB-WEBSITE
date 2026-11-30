@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { getRequestOrigin } from '@/backend/supabase/request-origin'
 import { createClient } from '@/backend/supabase/server'
 
 function getSafeRedirectPath(nextParam: string | null): string {
@@ -21,7 +22,8 @@ function buildLoginErrorUrl(origin: string, error: string, description?: string 
  * Exchanges the OAuth PKCE code from Supabase/Google for a cookie-backed session.
  */
 export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url)
+  const { searchParams } = new URL(request.url)
+  const publicOrigin = getRequestOrigin(request)
   const code = searchParams.get('code')
   const oauthError = searchParams.get('error')
   const oauthErrorDescription = searchParams.get('error_description')
@@ -29,14 +31,16 @@ export async function GET(request: Request) {
 
   if (oauthError) {
     console.error('[auth/callback] OAuth error:', oauthError, oauthErrorDescription)
-    return NextResponse.redirect(buildLoginErrorUrl(origin, oauthError, oauthErrorDescription))
+    return NextResponse.redirect(
+      buildLoginErrorUrl(publicOrigin, oauthError, oauthErrorDescription)
+    )
   }
 
   if (!code) {
     console.error('[auth/callback] Missing authorization code in callback request.')
     return NextResponse.redirect(
       buildLoginErrorUrl(
-        origin,
+        publicOrigin,
         'missing_code',
         'No authorization code was returned in the callback URL.'
       )
@@ -48,17 +52,10 @@ export async function GET(request: Request) {
 
   if (error) {
     console.error('[auth/callback] exchangeCodeForSession failed:', error.message)
-    return NextResponse.redirect(buildLoginErrorUrl(origin, 'auth_callback_error', error.message))
+    return NextResponse.redirect(
+      buildLoginErrorUrl(publicOrigin, 'auth_callback_error', error.message)
+    )
   }
 
-  const forwardedHost = request.headers.get('x-forwarded-host')
-  const isLocalEnv = process.env.NODE_ENV === 'development'
-
-  if (isLocalEnv) {
-    return NextResponse.redirect(`${origin}${next}`)
-  }
-  if (forwardedHost) {
-    return NextResponse.redirect(`https://${forwardedHost}${next}`)
-  }
-  return NextResponse.redirect(`${origin}${next}`)
+  return NextResponse.redirect(`${publicOrigin}${next}`)
 }

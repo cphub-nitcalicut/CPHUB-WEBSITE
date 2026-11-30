@@ -126,9 +126,14 @@ create table public.events (
   cf_group_url text,
   whatsapp_group_url text,
   is_registration_open boolean not null default true,
+  is_current_season boolean not null default false,
   created_by uuid not null references public.users(id) on delete restrict,
   created_at timestamptz not null default now()
 );
+
+create unique index events_single_current_season_key
+  on public.events (is_current_season)
+  where is_current_season = true;
 
 create table public.event_registrations (
   event_id uuid not null references public.events(id) on delete cascade,
@@ -163,7 +168,7 @@ create policy "leads update events" on public.events
 
 -- Hide invite links from direct client queries; server returns them only to registered users
 revoke select on public.events from anon, authenticated;
-grant select (id, slug, title, description, is_registration_open, created_by, created_at)
+grant select (id, slug, title, description, is_registration_open, is_current_season, created_by, created_at)
   on public.events to anon, authenticated;
 
 -- Row Level Security: event_registrations
@@ -259,12 +264,13 @@ create table public.point_events (
   rank integer,
   points numeric not null,
   is_voided boolean not null default false,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  remark text
 );
 
 create unique index point_events_contest_user_key
   on public.point_events (contest_id, user_id)
-  where contest_id is not null;
+  where contest_id is not null and rank is not null;
 
 create index point_events_event_user_active_idx
   on public.point_events (event_id, user_id)
@@ -353,7 +359,7 @@ begin
     r.user_id,
     coalesce(sum(pe.points), 0) as total_points,
     rank() over (order by coalesce(sum(pe.points), 0) desc)::integer as rank,
-    count(pe.id)::integer as contests_played,
+    count(distinct pe.contest_id)::integer as contests_played,
     now()
   from public.event_registrations r
   left join public.point_events pe

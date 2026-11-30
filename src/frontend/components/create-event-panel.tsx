@@ -17,6 +17,7 @@ export function CreateEventPanel() {
   const [cfGroupUrl, setCfGroupUrl] = useState('')
   const [whatsappGroupUrl, setWhatsappGroupUrl] = useState('')
   const [isRegistrationOpen, setIsRegistrationOpen] = useState(true)
+  const [isCurrentSeason, setIsCurrentSeason] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -43,6 +44,7 @@ export function CreateEventPanel() {
           cfGroupUrl,
           whatsappGroupUrl,
           isRegistrationOpen,
+          isCurrentSeason,
         }),
       })
 
@@ -60,6 +62,7 @@ export function CreateEventPanel() {
       setCfGroupUrl('')
       setWhatsappGroupUrl('')
       setIsRegistrationOpen(true)
+      setIsCurrentSeason(false)
       setIsOpen(false)
       router.refresh()
     } catch {
@@ -181,15 +184,27 @@ export function CreateEventPanel() {
             </div>
           </div>
 
-          <label className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-300">
-            <input
-              type="checkbox"
-              checked={isRegistrationOpen}
-              onChange={(e) => setIsRegistrationOpen(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-600 bg-slate-950 text-indigo-500 focus:ring-indigo-400"
-            />
-            <span>Open registrations immediately</span>
-          </label>
+          <div className="flex flex-wrap gap-6">
+            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-300">
+              <input
+                type="checkbox"
+                checked={isRegistrationOpen}
+                onChange={(e) => setIsRegistrationOpen(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-600 bg-slate-950 text-indigo-500 focus:ring-indigo-400"
+              />
+              <span>Open registrations immediately</span>
+            </label>
+
+            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-300">
+              <input
+                type="checkbox"
+                checked={isCurrentSeason}
+                onChange={(e) => setIsCurrentSeason(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-600 bg-slate-950 text-indigo-500 focus:ring-indigo-400"
+              />
+              <span>Set as current season (/codyssey &amp; /leaderboard)</span>
+            </label>
+          </div>
 
           <div className="flex justify-end">
             <button

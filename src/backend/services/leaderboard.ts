@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/backend/supabase/admin'
+import type { UserRole } from '@/types/auth'
 import type { LeaderboardEntry } from '@/types/events'
 
 interface LeaderboardRow {
@@ -16,6 +17,7 @@ interface LeaderboardUserRow {
   cf_handle: string | null
   batch_code: string | null
   branch: string | null
+  role: UserRole
 }
 
 /**
@@ -59,7 +61,7 @@ export async function getEventLeaderboard(eventId: string): Promise<LeaderboardE
   const userIds = typedRows.map((row) => row.user_id)
   const { data: users, error: usersError } = await admin
     .from('users')
-    .select('id, name, avatar_url, cf_handle, batch_code, branch')
+    .select('id, name, avatar_url, cf_handle, batch_code, branch, role')
     .in('id', userIds)
 
   if (usersError) {
@@ -82,6 +84,7 @@ export async function getEventLeaderboard(eventId: string): Promise<LeaderboardE
       cfHandle: profile?.cf_handle ?? null,
       batchCode: profile?.batch_code ?? null,
       branch: profile?.branch ?? null,
+      isMember: (profile?.role ?? 'user') !== 'user',
       updatedAt: row.updated_at,
     }
   })

@@ -40,6 +40,8 @@ export async function updateSession(request: NextRequest) {
     (pathname.startsWith('/dashboard') ||
       pathname.startsWith('/verify') ||
       pathname.startsWith('/events') ||
+      pathname.startsWith('/codyssey') ||
+      pathname.startsWith('/leaderboard') ||
       pathname.startsWith('/admin'))
   ) {
     const loginUrl = request.nextUrl.clone()

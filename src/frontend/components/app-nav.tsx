@@ -2,7 +2,7 @@ import Link from 'next/link'
 import type { UserRole } from '@/types/auth'
 
 interface AppNavProps {
-  activeTab: 'dashboard' | 'events' | 'admin'
+  activeTab: 'dashboard' | 'codyssey' | 'leaderboard' | 'events' | 'admin'
   role: UserRole
 }
 
@@ -12,44 +12,36 @@ interface AppNavProps {
 export function AppNav({ activeTab, role }: AppNavProps) {
   const isStaff = role === 'member' || role === 'lead'
 
+  const linkClass = (tab: AppNavProps['activeTab']) =>
+    `rounded-lg px-3 py-1.5 font-medium transition ${
+      activeTab === tab
+        ? 'bg-slate-800 text-white'
+        : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
+    }`
+
   return (
     <header className="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur">
-      <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-3.5">
-        <div className="flex items-center gap-6">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+        <div className="flex flex-wrap items-center gap-4 sm:gap-6">
           <Link href="/dashboard" className="text-base font-bold tracking-tight text-white">
             CP-HUB
           </Link>
 
-          <nav className="flex items-center gap-2 text-sm">
-            <Link
-              href="/dashboard"
-              className={`rounded-lg px-3 py-1.5 font-medium transition ${
-                activeTab === 'dashboard'
-                  ? 'bg-slate-800 text-white'
-                  : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
-              }`}
-            >
+          <nav className="flex flex-wrap items-center gap-1.5 text-sm">
+            <Link href="/dashboard" className={linkClass('dashboard')}>
               Dashboard
             </Link>
-            <Link
-              href="/events"
-              className={`rounded-lg px-3 py-1.5 font-medium transition ${
-                activeTab === 'events'
-                  ? 'bg-slate-800 text-white'
-                  : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
-              }`}
-            >
+            <Link href="/codyssey" className={linkClass('codyssey')}>
+              Codyssey
+            </Link>
+            <Link href="/leaderboard" className={linkClass('leaderboard')}>
+              Leaderboard
+            </Link>
+            <Link href="/events" className={linkClass('events')}>
               Events
             </Link>
             {isStaff ? (
-              <Link
-                href="/admin"
-                className={`rounded-lg px-3 py-1.5 font-medium transition ${
-                  activeTab === 'admin'
-                    ? 'bg-slate-800 text-white'
-                    : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
-                }`}
-              >
+              <Link href="/admin" className={linkClass('admin')}>
                 Admin
               </Link>
             ) : null}

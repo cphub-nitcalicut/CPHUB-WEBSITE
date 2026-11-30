@@ -98,6 +98,12 @@ export function EventDetailView({ role, currentUserId, event }: EventDetailViewP
                 {event.is_registration_open ? 'Registrations Open' : 'Registrations Closed'}
               </span>
 
+              {event.is_current_season ? (
+                <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-xs font-medium text-sky-300">
+                  Current Season
+                </span>
+              ) : null}
+
               {isRegistered ? (
                 <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3 py-1 text-xs font-medium text-indigo-300">
                   Registered

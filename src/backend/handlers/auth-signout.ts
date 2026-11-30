@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { getRequestOrigin } from '@/backend/supabase/request-origin'
 import { createClient } from '@/backend/supabase/server'
 
 /**
@@ -8,6 +9,6 @@ export async function POST(request: Request) {
   const supabase = await createClient()
   await supabase.auth.signOut()
 
-  const { origin } = new URL(request.url)
-  return NextResponse.redirect(`${origin}/login`, { status: 303 })
+  const publicOrigin = getRequestOrigin(request)
+  return NextResponse.redirect(`${publicOrigin}/login`, { status: 303 })
 }

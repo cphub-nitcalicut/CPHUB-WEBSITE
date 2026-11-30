@@ -28,6 +28,7 @@ export interface EventSummary {
   title: string
   description: string | null
   is_registration_open: boolean
+  is_current_season: boolean
   created_by: string
   created_at: string
   registrationStatus: RegistrationStatus | null
@@ -43,6 +44,7 @@ export interface LeaderboardEntry {
   cfHandle: string | null
   batchCode: string | null
   branch: string | null
+  isMember: boolean
   updatedAt: string
 }
 
@@ -59,4 +61,33 @@ export interface RanklistUploadResult {
   awardedCount: number
   skippedHandles: string[]
   invalidRows: number
+}
+
+export type PointEventSort =
+  | 'newest'
+  | 'oldest'
+  | 'points_desc'
+  | 'points_asc'
+  | 'contest'
+
+export interface RegisteredParticipant {
+  userId: string
+  name: string | null
+  cfHandle: string | null
+}
+
+export interface PointEventRecord {
+  id: string
+  eventId: string
+  eventTitle: string
+  contestId: string | null
+  contestTitle: string | null
+  userId: string
+  userName: string | null
+  cfHandle: string | null
+  rank: number | null
+  points: number
+  remark: string | null
+  isVoided: boolean
+  createdAt: string
 }

@@ -17,6 +17,7 @@ interface RawEventRow {
   cf_group_url: string | null
   whatsapp_group_url: string | null
   is_registration_open: boolean
+  is_current_season: boolean
   created_by: string
   created_at: string
 }
@@ -59,7 +60,9 @@ export async function getEventsForUser(userId: string): Promise<EventSummary[]> 
     await Promise.all([
       admin
         .from('events')
-        .select('id, slug, title, description, is_registration_open, created_by, created_at')
+        .select(
+          'id, slug, title, description, is_registration_open, is_current_season, created_by, created_at'
+        )
         .order('created_at', { ascending: false }),
       admin
         .from('event_registrations')
@@ -84,6 +87,7 @@ export async function getEventsForUser(userId: string): Promise<EventSummary[]> 
     title: event.title as string,
     description: (event.description as string | null) ?? null,
     is_registration_open: Boolean(event.is_registration_open),
+    is_current_season: Boolean(event.is_current_season),
     created_by: event.created_by as string,
     created_at: event.created_at as string,
     registrationStatus: statusByEventId.get(event.id as string) ?? null,
@@ -102,7 +106,7 @@ export async function getEventDetailForUser(
   const { data: event, error: eventError } = await admin
     .from('events')
     .select(
-      'id, slug, title, description, cf_group_url, whatsapp_group_url, is_registration_open, created_by, created_at'
+      'id, slug, title, description, cf_group_url, whatsapp_group_url, is_registration_open, is_current_season, created_by, created_at'
     )
     .eq('slug', slug)
     .maybeSingle<RawEventRow>()
@@ -159,6 +163,7 @@ export async function getEventDetailForUser(
     title: event.title,
     description: event.description,
     is_registration_open: event.is_registration_open,
+    is_current_season: event.is_current_season,
     created_by: event.created_by,
     created_at: event.created_at,
     registrationStatus,
@@ -168,6 +173,64 @@ export async function getEventDetailForUser(
     pastContests,
     leaderboard,
   }
+}
+
+/**
+ * Loads the event currently marked as the active Codyssey season, if any.
+ */
+export async function getCurrentSeasonEvent(): Promise<Omit<
+  EventSummary,
+  'registrationStatus'
+> | null> {
+  const admin = createAdminClient()
+  const { data, error } = await admin
+    .from('events')
+    .select(
+      'id, slug, title, description, is_registration_open, is_current_season, created_by, created_at'
+    )
+    .eq('is_current_season', true)
+    .maybeSingle<Omit<EventSummary, 'registrationStatus'>>()
+
+  if (error) {
+    throw new Error(`Failed to load current season event: ${error.message}`)
+  }
+
+  return data ?? null
+}
+
+/**
+ * Sets or clears the single current season flag across events.
+ */
+export async function setCurrentSeasonEvent(
+  slug: string,
+  isCurrentSeason: boolean
+): Promise<{ id: string; slug: string; is_current_season: boolean } | null> {
+  const admin = createAdminClient()
+
+  if (isCurrentSeason) {
+    const { error: clearError } = await admin
+      .from('events')
+      .update({ is_current_season: false })
+      .eq('is_current_season', true)
+      .neq('slug', slug)
+
+    if (clearError) {
+      throw new Error(`Failed to clear previous current season: ${clearError.message}`)
+    }
+  }
+
+  const { data, error } = await admin
+    .from('events')
+    .update({ is_current_season: isCurrentSeason })
+    .eq('slug', slug)
+    .select('id, slug, is_current_season')
+    .maybeSingle<{ id: string; slug: string; is_current_season: boolean }>()
+
+  if (error) {
+    throw new Error(`Failed to update current season: ${error.message}`)
+  }
+
+  return data ?? null
 }
 
 /**

@@ -196,11 +196,12 @@ export async function applyContestRanklist(params: {
     })
   }
 
-  // Replace previous point_events for this contest so re-uploading a ranklist is idempotent.
+  // Replace only ranklist-generated point_events so manual bonuses for this contest are preserved.
   const { error: deleteError } = await admin
     .from('point_events')
     .delete()
     .eq('contest_id', contest.id)
+    .not('rank', 'is', null)
 
   if (deleteError) {
     throw new Error(`Failed to clear previous point events: ${deleteError.message}`)

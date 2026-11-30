@@ -26,6 +26,12 @@ function EventCard({ event }: { event: EventSummary }) {
             {event.is_registration_open ? 'Registrations Open' : 'Registrations Closed'}
           </span>
 
+          {event.is_current_season ? (
+            <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-xs font-medium text-sky-300">
+              Current Season
+            </span>
+          ) : null}
+
           {event.registrationStatus === 'registered' ? (
             <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 text-xs font-medium text-indigo-300">
               Registered

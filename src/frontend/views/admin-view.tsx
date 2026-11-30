@@ -4,32 +4,46 @@ import { AppNav } from '@/frontend/components/app-nav'
 import { CreateContestPanel } from '@/frontend/components/create-contest-panel'
 import { CreateEventPanel } from '@/frontend/components/create-event-panel'
 import { EventLeadControls } from '@/frontend/components/event-lead-controls'
+import { ManagePointEventsPanel } from '@/frontend/components/manage-point-events-panel'
 import { RecomputeLeaderboardButton } from '@/frontend/components/recompute-leaderboard-button'
 import type { UserRole } from '@/types/auth'
-import type { AdminContestRecord, EventSummary } from '@/types/events'
+import type {
+  AdminContestRecord,
+  EventSummary,
+  PointEventRecord,
+  RegisteredParticipant,
+} from '@/types/events'
 
 interface AdminViewProps {
   role: UserRole
   events: EventSummary[]
   contests: AdminContestRecord[]
+  pointEvents: PointEventRecord[]
+  participantsByEvent: Record<string, RegisteredParticipant[]>
 }
 
 /**
  * Frontend presentation for /admin.
  */
-export function AdminView({ role, events, contests }: AdminViewProps) {
+export function AdminView({
+  role,
+  events,
+  contests,
+  pointEvents,
+  participantsByEvent,
+}: AdminViewProps) {
   const isLead = role === 'lead'
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
       <AppNav activeTab="admin" role={role} />
 
-      <main className="mx-auto max-w-4xl space-y-10 px-4 py-10">
+      <main className="mx-auto max-w-5xl space-y-10 px-4 py-10">
         <div className="space-y-1.5">
           <h1 className="text-3xl font-bold tracking-tight text-white">Admin</h1>
           <p className="text-sm text-slate-400">
             {isLead
-              ? 'Create events, manage event registrations, schedule contests, upload ranklists, and recompute leaderboards.'
+              ? 'Create events, manage registrations, schedule contests, upload ranklists, and manage individual point events.'
               : 'Create contests, upload contest ranklists, and recompute event leaderboards.'}
           </p>
         </div>
@@ -71,6 +85,11 @@ export function AdminView({ role, events, contests }: AdminViewProps) {
                       >
                         {event.is_registration_open ? 'Open' : 'Closed'}
                       </span>
+                      {event.is_current_season ? (
+                        <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-medium text-sky-300">
+                          Current Season
+                        </span>
+                      ) : null}
                     </div>
                     <p className="font-mono text-xs text-slate-500">/events/{event.slug}</p>
                   </div>
@@ -82,6 +101,7 @@ export function AdminView({ role, events, contests }: AdminViewProps) {
                       <EventLeadControls
                         slug={event.slug}
                         isRegistrationOpen={event.is_registration_open}
+                        isCurrentSeason={event.is_current_season}
                       />
                     ) : null}
                   </div>
@@ -110,6 +130,15 @@ export function AdminView({ role, events, contests }: AdminViewProps) {
             </div>
           )}
         </section>
+
+        {isLead ? (
+          <ManagePointEventsPanel
+            events={events}
+            contests={contests}
+            pointEvents={pointEvents}
+            participantsByEvent={participantsByEvent}
+          />
+        ) : null}
       </main>
     </div>
   )

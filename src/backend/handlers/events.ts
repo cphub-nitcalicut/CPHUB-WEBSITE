@@ -11,6 +11,7 @@ interface CreateEventBody {
   cfGroupUrl?: unknown
   whatsappGroupUrl?: unknown
   isRegistrationOpen?: unknown
+  isCurrentSeason?: unknown
 }
 
 /**
@@ -45,6 +46,8 @@ export async function POST(request: Request) {
         : null
     const isRegistrationOpen =
       typeof body?.isRegistrationOpen === 'boolean' ? body.isRegistrationOpen : true
+    const isCurrentSeason =
+      typeof body?.isCurrentSeason === 'boolean' ? body.isCurrentSeason : false
 
     if (title.length < 3 || title.length > 120) {
       return NextResponse.json(
@@ -78,6 +81,21 @@ export async function POST(request: Request) {
     }
 
     const admin = createAdminClient()
+
+    if (isCurrentSeason) {
+      const { error: clearError } = await admin
+        .from('events')
+        .update({ is_current_season: false })
+        .eq('is_current_season', true)
+
+      if (clearError) {
+        return NextResponse.json(
+          { error: `Failed to clear previous current season: ${clearError.message}` },
+          { status: 500 }
+        )
+      }
+    }
+
     const { data, error } = await admin
       .from('events')
       .insert({
@@ -87,9 +105,12 @@ export async function POST(request: Request) {
         cf_group_url: cfGroupUrl,
         whatsapp_group_url: whatsappGroupUrl,
         is_registration_open: isRegistrationOpen,
+        is_current_season: isCurrentSeason,
         created_by: auth.user.id,
       })
-      .select('id, slug, title, description, is_registration_open, created_by, created_at')
+      .select(
+        'id, slug, title, description, is_registration_open, is_current_season, created_by, created_at'
+      )
       .single()
 
     if (error) {

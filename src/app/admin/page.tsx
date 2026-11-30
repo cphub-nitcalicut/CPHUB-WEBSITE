@@ -1,5 +1,9 @@
 import { redirect } from 'next/navigation'
 import { getContestsForAdmin, getEventsForUser } from '@/backend/services/events'
+import {
+  getPointEventsForAdmin,
+  getRegisteredParticipantsByEvent,
+} from '@/backend/services/point-events'
 import { getAuthenticatedProfile } from '@/backend/services/users'
 import { AdminView } from '@/frontend/views/admin-view'
 
@@ -21,5 +25,21 @@ export default async function AdminPage() {
   const events = await getEventsForUser(auth.user.id)
   const contests = await getContestsForAdmin(events)
 
-  return <AdminView role={auth.profile.role} events={events} contests={contests} />
+  const isLead = auth.profile.role === 'lead'
+  const [pointEvents, participantsByEvent] = isLead
+    ? await Promise.all([
+        getPointEventsForAdmin(events, contests),
+        getRegisteredParticipantsByEvent(),
+      ])
+    : [[], {}]
+
+  return (
+    <AdminView
+      role={auth.profile.role}
+      events={events}
+      contests={contests}
+      pointEvents={pointEvents}
+      participantsByEvent={participantsByEvent}
+    />
+  )
 }

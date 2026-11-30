@@ -1,5 +1,14 @@
+'use client'
+
 import Image from 'next/image'
+import { useMemo, useState } from 'react'
 import type { LeaderboardEntry } from '@/types/events'
+
+type MemberFilterMode = 'split' | 'non_members' | 'members_only' | 'all'
+
+interface RankedRow extends LeaderboardEntry {
+  displayRank: number
+}
 
 interface EventLeaderboardProps {
   entries: LeaderboardEntry[]
@@ -14,29 +23,56 @@ function getRankBadgeClass(rank: number): string {
 }
 
 /**
- * Displays the materialized leaderboard for an event to all authenticated viewers.
+ * Computes tie-aware competition ranks (1, 2, 2, 4) for a sorted slice of entries.
  */
-export function EventLeaderboard({ entries, currentUserId }: EventLeaderboardProps) {
+function assignDisplayRanks(entries: LeaderboardEntry[]): RankedRow[] {
+  const sorted = [...entries].sort((a, b) => {
+    if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints
+    return (a.name ?? a.cfHandle ?? '').localeCompare(b.name ?? b.cfHandle ?? '')
+  })
+
+  let currentRank = 0
+  let previousPoints: number | null = null
+
+  return sorted.map((entry, index) => {
+    if (previousPoints === null || entry.totalPoints !== previousPoints) {
+      currentRank = index + 1
+      previousPoints = entry.totalPoints
+    }
+    return {
+      ...entry,
+      displayRank: currentRank,
+    }
+  })
+}
+
+function LeaderboardTable({
+  title,
+  subtitle,
+  rows,
+  currentUserId,
+  emptyMessage,
+}: {
+  title: string
+  subtitle?: string
+  rows: RankedRow[]
+  currentUserId: string
+  emptyMessage: string
+}) {
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6">
+    <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold text-white">Leaderboard</h2>
-          <p className="text-xs text-slate-400">
-            Standings across scored contests for registered participants.
-          </p>
+          <h3 className="text-lg font-semibold text-white">{title}</h3>
+          {subtitle ? <p className="text-xs text-slate-400">{subtitle}</p> : null}
         </div>
-
         <span className="text-xs font-medium text-slate-400">
-          {entries.length} {entries.length === 1 ? 'participant' : 'participants'}
+          {rows.length} {rows.length === 1 ? 'participant' : 'participants'}
         </span>
       </div>
 
-      {entries.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-400">
-          No leaderboard standings yet. Standings appear once participants register and contest
-          ranklists are uploaded.
-        </p>
+      {rows.length === 0 ? (
+        <p className="mt-4 text-sm text-slate-400">{emptyMessage}</p>
       ) : (
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[540px] border-collapse text-left text-sm">
@@ -50,7 +86,7 @@ export function EventLeaderboard({ entries, currentUserId }: EventLeaderboardPro
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
-              {entries.map((entry) => {
+              {rows.map((entry) => {
                 const isSelf = entry.userId === currentUserId
                 const displayName = entry.name ?? entry.cfHandle ?? 'Participant'
 
@@ -61,9 +97,9 @@ export function EventLeaderboard({ entries, currentUserId }: EventLeaderboardPro
                   >
                     <td className="py-3 pr-3">
                       <span
-                        className={`inline-flex min-w-8 items-center justify-center rounded-lg border px-2 py-0.5 font-mono text-xs font-semibold ${getRankBadgeClass(entry.rank)}`}
+                        className={`inline-flex min-w-8 items-center justify-center rounded-lg border px-2 py-0.5 font-mono text-xs font-semibold ${getRankBadgeClass(entry.displayRank)}`}
                       >
-                        #{entry.rank}
+                        #{entry.displayRank}
                       </span>
                     </td>
 
@@ -84,11 +120,16 @@ export function EventLeaderboard({ entries, currentUserId }: EventLeaderboardPro
                         )}
 
                         <div className="min-w-0">
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <span className="truncate font-medium text-white">{displayName}</span>
                             {isSelf ? (
                               <span className="rounded bg-indigo-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-300">
                                 You
+                              </span>
+                            ) : null}
+                            {entry.isMember ? (
+                              <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300">
+                                Member
                               </span>
                             ) : null}
                           </div>
@@ -129,6 +170,187 @@ export function EventLeaderboard({ entries, currentUserId }: EventLeaderboardPro
             </tbody>
           </table>
         </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Displays the event leaderboard with Batch, Branch, and CP-HUB Member filters/split.
+ */
+export function EventLeaderboard({ entries, currentUserId }: EventLeaderboardProps) {
+  const [batchFilter, setBatchFilter] = useState('all')
+  const [branchFilter, setBranchFilter] = useState('all')
+  const [memberMode, setMemberMode] = useState<MemberFilterMode>('split')
+
+  const availableBatches = useMemo(() => {
+    const set = new Set<string>()
+    for (const entry of entries) {
+      if (entry.batchCode) set.add(entry.batchCode.toLowerCase())
+    }
+    return Array.from(set).sort()
+  }, [entries])
+
+  const availableBranches = useMemo(() => {
+    const set = new Set<string>()
+    for (const entry of entries) {
+      if (entry.branch) set.add(entry.branch.toLowerCase())
+    }
+    return Array.from(set).sort()
+  }, [entries])
+
+  const filteredEntries = useMemo(
+    () =>
+      entries.filter((entry) => {
+        if (batchFilter !== 'all' && entry.batchCode?.toLowerCase() !== batchFilter) {
+          return false
+        }
+        if (branchFilter !== 'all' && entry.branch?.toLowerCase() !== branchFilter) {
+          return false
+        }
+        return true
+      }),
+    [entries, batchFilter, branchFilter]
+  )
+
+  const participantRows = useMemo(
+    () => assignDisplayRanks(filteredEntries.filter((entry) => !entry.isMember)),
+    [filteredEntries]
+  )
+
+  const memberRows = useMemo(
+    () => assignDisplayRanks(filteredEntries.filter((entry) => entry.isMember)),
+    [filteredEntries]
+  )
+
+  const combinedRows = useMemo(() => assignDisplayRanks(filteredEntries), [filteredEntries])
+
+  return (
+    <section className="space-y-4">
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-white">Leaderboard Filters</h2>
+            <p className="text-xs text-slate-400">
+              Filter by batch, branch, or switch between separate and combined CP-HUB member
+              standings.
+            </p>
+          </div>
+
+          {batchFilter !== 'all' || branchFilter !== 'all' || memberMode !== 'split' ? (
+            <button
+              type="button"
+              onClick={() => {
+                setBatchFilter('all')
+                setBranchFilter('all')
+                setMemberMode('split')
+              }}
+              className="cursor-pointer rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
+            >
+              Reset filters
+            </button>
+          ) : null}
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div>
+            <label htmlFor="lb-batch" className="block text-[11px] font-medium text-slate-400">
+              Batch
+            </label>
+            <select
+              id="lb-batch"
+              value={batchFilter}
+              onChange={(e) => setBatchFilter(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs uppercase text-slate-200 focus:border-indigo-400 focus:outline-none"
+            >
+              <option value="all">ALL BATCHES</option>
+              {availableBatches.map((batch) => (
+                <option key={batch} value={batch}>
+                  {batch.toUpperCase()}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="lb-branch" className="block text-[11px] font-medium text-slate-400">
+              Branch
+            </label>
+            <select
+              id="lb-branch"
+              value={branchFilter}
+              onChange={(e) => setBranchFilter(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs uppercase text-slate-200 focus:border-indigo-400 focus:outline-none"
+            >
+              <option value="all">ALL BRANCHES</option>
+              {availableBranches.map((branch) => (
+                <option key={branch} value={branch}>
+                  {branch.toUpperCase()}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="lb-member" className="block text-[11px] font-medium text-slate-400">
+              CP-HUB Member
+            </label>
+            <select
+              id="lb-member"
+              value={memberMode}
+              onChange={(e) => setMemberMode(e.target.value as MemberFilterMode)}
+              className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-200 focus:border-indigo-400 focus:outline-none"
+            >
+              <option value="split">Separate Ranklists (Default)</option>
+              <option value="non_members">Participants Only (Non-Members)</option>
+              <option value="members_only">CP-HUB Members Only</option>
+              <option value="all">Combined Ranklist</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {memberMode === 'split' ? (
+        <div className="space-y-6">
+          <LeaderboardTable
+            title="Participants Leaderboard"
+            subtitle="Registered students outside CP-HUB membership."
+            rows={participantRows}
+            currentUserId={currentUserId}
+            emptyMessage="No non-member participants match the selected filters."
+          />
+
+          <LeaderboardTable
+            title="CP-HUB Members Leaderboard"
+            subtitle="Separate standings for CP-HUB members."
+            rows={memberRows}
+            currentUserId={currentUserId}
+            emptyMessage="No CP-HUB members match the selected filters."
+          />
+        </div>
+      ) : memberMode === 'non_members' ? (
+        <LeaderboardTable
+          title="Participants Leaderboard"
+          rows={participantRows}
+          currentUserId={currentUserId}
+          emptyMessage="No non-member participants match the selected filters."
+        />
+      ) : memberMode === 'members_only' ? (
+        <LeaderboardTable
+          title="CP-HUB Members Leaderboard"
+          subtitle="Standings for CP-HUB members."
+          rows={memberRows}
+          currentUserId={currentUserId}
+          emptyMessage="No CP-HUB members match the selected filters."
+        />
+      ) : (
+        <LeaderboardTable
+          title="Combined Leaderboard"
+          subtitle="All registered participants and CP-HUB members."
+          rows={combinedRows}
+          currentUserId={currentUserId}
+          emptyMessage="No participants match the selected filters."
+        />
       )}
     </section>
   )
