@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
-import { AuthCard } from '@/components/auth-card'
-import { createClient } from '@/lib/supabase/server'
+import { createClient } from '@/backend/supabase/server'
+import { AuthCard } from '@/frontend/components/auth-card'
 
 interface LoginPageProps {
   searchParams: Promise<{ error?: string; error_description?: string; next?: string }>

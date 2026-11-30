@@ -246,3 +246,128 @@ create policy "members and leads update contests" on public.contests
       where u.id = auth.uid() and u.role in ('member', 'lead')
     )
   );
+
+-- ============================================================
+-- Point Events
+-- ============================================================
+
+create table public.point_events (
+  id uuid primary key default gen_random_uuid(),
+  event_id uuid not null references public.events(id) on delete cascade,
+  contest_id uuid references public.contests(id) on delete cascade,
+  user_id uuid not null references public.users(id) on delete cascade,
+  rank integer,
+  points numeric not null,
+  is_voided boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create unique index point_events_contest_user_key
+  on public.point_events (contest_id, user_id)
+  where contest_id is not null;
+
+create index point_events_event_user_active_idx
+  on public.point_events (event_id, user_id)
+  where is_voided = false;
+
+-- Row Level Security: point_events
+alter table public.point_events enable row level security;
+
+create policy "read point events" on public.point_events
+  for select using (true);
+
+create policy "members and leads manage point events" on public.point_events
+  for all using (
+    exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role in ('member', 'lead')
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role in ('member', 'lead')
+    )
+  );
+
+-- ============================================================
+-- Event Leaderboard (materialized per event)
+-- ============================================================
+
+create table public.event_leaderboard (
+  event_id uuid not null references public.events(id) on delete cascade,
+  user_id uuid not null references public.users(id) on delete cascade,
+  total_points numeric not null default 0,
+  rank integer not null,
+  contests_played integer not null default 0,
+  updated_at timestamptz not null default now(),
+  primary key (event_id, user_id)
+);
+
+create index event_leaderboard_rank_idx
+  on public.event_leaderboard (event_id, rank, total_points desc);
+
+-- Row Level Security: event_leaderboard (readable by anyone, even unregistered users)
+alter table public.event_leaderboard enable row level security;
+
+create policy "read event leaderboard" on public.event_leaderboard
+  for select using (true);
+
+create policy "members and leads manage event leaderboard" on public.event_leaderboard
+  for all using (
+    exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role in ('member', 'lead')
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role in ('member', 'lead')
+    )
+  );
+
+-- Atomically recompute ranklist for a single event from registered users and non-voided point_events
+create or replace function public.recompute_event_leaderboard(p_event_id uuid)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  row_count integer;
+begin
+  delete from public.event_leaderboard
+  where event_id = p_event_id;
+
+  insert into public.event_leaderboard (
+    event_id,
+    user_id,
+    total_points,
+    rank,
+    contests_played,
+    updated_at
+  )
+  select
+    r.event_id,
+    r.user_id,
+    coalesce(sum(pe.points), 0) as total_points,
+    rank() over (order by coalesce(sum(pe.points), 0) desc)::integer as rank,
+    count(pe.id)::integer as contests_played,
+    now()
+  from public.event_registrations r
+  left join public.point_events pe
+    on pe.event_id = r.event_id
+   and pe.user_id = r.user_id
+   and pe.is_voided = false
+  where r.event_id = p_event_id
+    and r.status = 'registered'
+  group by r.event_id, r.user_id;
+
+  get diagnostics row_count = row_count;
+  return row_count;
+end;
+$$;
+
+revoke all on function public.recompute_event_leaderboard(uuid) from public, anon, authenticated;
+grant execute on function public.recompute_event_leaderboard(uuid) to service_role;

@@ -1,23 +1,17 @@
 import { redirect } from 'next/navigation'
-import {
-  CodeforcesVerifyCard,
-  type PendingVerificationState,
-} from '@/components/codeforces-verify-card'
-import { createAdminClient } from '@/lib/supabase/admin'
-import { createClient } from '@/lib/supabase/server'
-import { getUserProfile } from '@/lib/users'
+import { getAuthenticatedProfile } from '@/backend/services/users'
+import { createAdminClient } from '@/backend/supabase/admin'
+import { CodeforcesVerifyCard } from '@/frontend/components/codeforces-verify-card'
+import type { PendingVerificationState } from '@/types/codeforces'
 
 export default async function VerifyPage() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const auth = await getAuthenticatedProfile()
 
-  if (!user) {
+  if (!auth) {
     redirect('/login')
   }
 
-  const profile = await getUserProfile(user.id)
+  const { user, profile } = auth
 
   if (profile?.cf_handle) {
     redirect('/dashboard')
