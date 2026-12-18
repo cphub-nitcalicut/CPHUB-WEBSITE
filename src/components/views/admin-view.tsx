@@ -4,10 +4,12 @@ import { AppNav } from '@/components/app-nav'
 import { CreateContestPanel } from '@/components/create-contest-panel'
 import { CreateEventPanel } from '@/components/create-event-panel'
 import { EventLeadControls } from '@/components/event-lead-controls'
+import { ManageCodelphiPanel } from '@/components/manage-codelphi-panel'
 import { ManagePointEventsPanel } from '@/components/manage-point-events-panel'
 import { ManageUsersPanel } from '@/components/manage-users-panel'
 import { RecomputeLeaderboardButton } from '@/components/recompute-leaderboard-button'
 import type { UserProfile, UserRole } from '@/types/auth'
+import type { CodelphiIssueSummary } from '@/types/codelphi'
 import type {
   AdminContestRecord,
   EventSummary,
@@ -20,6 +22,7 @@ interface AdminViewProps {
   currentUserId: string
   events: EventSummary[]
   contests: AdminContestRecord[]
+  codelphiIssues: CodelphiIssueSummary[]
   pointEvents: PointEventRecord[]
   participantsByEvent: Record<string, RegisteredParticipant[]>
   users: UserProfile[]
@@ -33,6 +36,7 @@ export function AdminView({
   currentUserId,
   events,
   contests,
+  codelphiIssues,
   pointEvents,
   participantsByEvent,
   users,
@@ -135,6 +139,8 @@ export function AdminView({
             </div>
           )}
         </section>
+
+        <ManageCodelphiPanel issues={codelphiIssues} />
 
         {isLead ? (
           <>

@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { AdminView } from '@/components/views/admin-view'
+import { getAllCodelphiIssuesForAdmin } from '@/lib/services/codelphi'
 import { getContestsForAdmin, getEventsForUser } from '@/lib/services/events'
 import {
   getPointEventsForAdmin,
@@ -22,7 +23,10 @@ export default async function AdminPage() {
     redirect('/dashboard')
   }
 
-  const events = await getEventsForUser(auth.user.id)
+  const [events, codelphiIssues] = await Promise.all([
+    getEventsForUser(auth.user.id),
+    getAllCodelphiIssuesForAdmin(),
+  ])
   const contests = await getContestsForAdmin(events)
 
   const isLead = auth.profile.role === 'lead'
@@ -40,6 +44,7 @@ export default async function AdminPage() {
       currentUserId={auth.user.id}
       events={events}
       contests={contests}
+      codelphiIssues={codelphiIssues}
       pointEvents={pointEvents}
       participantsByEvent={participantsByEvent}
       users={users}

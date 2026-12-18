@@ -377,3 +377,84 @@ $$;
 
 revoke all on function public.recompute_event_leaderboard(uuid) from public, anon, authenticated;
 grant execute on function public.recompute_event_leaderboard(uuid) to service_role;
+
+-- ============================================================
+-- Codelphi Issues (Editorial / Blog Articles)
+-- ============================================================
+
+create type codelphi_status as enum ('draft', 'published');
+
+create table public.codelphi_issues (
+  id uuid primary key default gen_random_uuid(),
+  slug text unique not null,
+  issue_number integer,
+  title text not null,
+  summary text,
+  dek text,
+  topics text[] not null default '{}',
+  reading_minutes integer not null default 5 check (reading_minutes > 0),
+  status codelphi_status not null default 'draft',
+  tldr jsonb not null default '[]'::jsonb,
+  prerequisites text,
+  sections jsonb not null default '[]'::jsonb,
+  practice jsonb not null default '[]'::jsonb,
+  article_references jsonb not null default '[]'::jsonb,
+  closing text,
+  published_at timestamptz,
+  created_by uuid not null references public.users(id) on delete restrict,
+  updated_by uuid references public.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create unique index codelphi_issues_published_issue_number_key
+  on public.codelphi_issues (issue_number)
+  where status = 'published' and issue_number is not null;
+
+create index codelphi_issues_topics_gin_idx
+  on public.codelphi_issues using gin (topics);
+
+create index codelphi_issues_status_issue_idx
+  on public.codelphi_issues (status, issue_number desc, published_at desc);
+
+-- Auto-update updated_at on every row edit
+create or replace function public.set_codelphi_updated_at()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+create trigger on_codelphi_issue_updated
+  before update on public.codelphi_issues
+  for each row execute function public.set_codelphi_updated_at();
+
+-- Row Level Security: codelphi_issues
+alter table public.codelphi_issues enable row level security;
+
+create policy "read published codelphi issues or staff drafts" on public.codelphi_issues
+  for select using (
+    status = 'published'
+    or exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role in ('member', 'lead')
+    )
+  );
+
+create policy "members and leads manage codelphi issues" on public.codelphi_issues
+  for all using (
+    exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role in ('member', 'lead')
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.users u
+      where u.id = auth.uid() and u.role in ('member', 'lead')
+    )
+  );

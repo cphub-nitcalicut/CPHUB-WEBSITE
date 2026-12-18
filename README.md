@@ -70,6 +70,11 @@ It handles NITC-only Google authentication, Codeforces handle ownership verifica
 - Leads can **Void / Restore** (`is_voided`) or permanently **Delete** individual `point_events`; every change automatically recomputes that event's leaderboard.
 - Leads can also **promote or demote any other user** (`user`, `member`, `lead`) from the **Manage User Roles** table in `/admin` (self-role edits are blocked to prevent accidental lockout).
 
+### 9. Codelphi Editorial Articles (`/codelphi`, `/codelphi/[slug]`, `/admin`)
+- **Members & Leads** can author structured Codelphi articles in `/admin` (`tldr`, `prerequisites`, typed `sections` JSONB blocks, `practice`, `references`, `closing`, `topics`, `reading_minutes`, `issue_number`).
+- Articles can be saved as **Draft**, **Published**, reverted to **Draft**, edited, previewed, or deleted—with automatic path revalidation on `/codelphi` and `/codelphi/[slug]`.
+- `/codelphi` displays published issues with search and topic-chip filtering; `/codelphi/[slug]` renders the full editorial reading view (and lets staff preview drafts).
+
 ---
 
 ## Role Permissions
@@ -77,9 +82,10 @@ It handles NITC-only Google authentication, Codeforces handle ownership verifica
 | Capability | `user` | `member` | `lead` |
 | :--- | :---: | :---: | :---: |
 | Sign in (`@nitc.ac.in`), verify CF handle, register for open events | Yes | Yes | Yes |
-| View `/dashboard`, `/events`, `/codyssey`, `/leaderboard` | Yes | Yes | Yes |
+| View `/dashboard`, `/events`, `/codyssey`, `/leaderboard`, `/codelphi` | Yes | Yes | Yes |
 | Access `/admin` | No | Yes | Yes |
 | Create contests, update contest status, upload ranklists, recompute leaderboards | No | Yes | Yes |
+| Create, edit, publish/draft, preview, and delete Codelphi articles | No | Yes | Yes |
 | Create events, close/reopen registrations, set current season | No | No | Yes |
 | View, add manual bonuses (`remark`), void/restore, or delete individual `point_events` | No | No | Yes |
 | Promote or demote other users' roles (`user` / `member` / `lead`) | No | No | Yes |
@@ -99,15 +105,16 @@ Standard Next.js App Router layout:
 ├── next.config.ts              # Next.js configuration (allows Google avatars)
 └── src/
     ├── proxy.ts                # Next.js 16 request proxy (session refresh & route protection)
-    ├── types/                  # Shared TypeScript interfaces (auth, codeforces, events)
+    ├── types/                  # Shared TypeScript interfaces (auth, codeforces, events, codelphi)
     ├── lib/
     │   ├── format.ts           # Deterministic IST date formatting & slug normalization
     │   ├── supabase/           # Supabase clients (client, server, admin, proxy, env, origin)
     │   └── services/           # Server-side business logic (users, codeforces, events,
-    │                           #   leaderboard, point-events, ranklist, formula)
+    │                           #   leaderboard, point-events, ranklist, formula, codelphi)
     ├── components/
     │   ├── views/              # Page-level UI views (dashboard, events, event-detail,
-    │   │                       #   leaderboard, admin, no-current-season)
+    │   │                       #   leaderboard, codelphi-list, codelphi-article, admin,
+    │   │                       #   no-current-season)
     │   └── *.tsx               # Reusable & client components (nav, forms, tables, buttons)
     └── app/
         ├── layout.tsx          # Root HTML shell
@@ -120,6 +127,8 @@ Standard Next.js App Router layout:
         ├── events/[slug]/page.tsx
         ├── codyssey/page.tsx   # /codyssey -> current season event
         ├── leaderboard/page.tsx# /leaderboard -> current season leaderboard
+        ├── codelphi/page.tsx   # /codelphi -> published editorial archive
+        ├── codelphi/[slug]/page.tsx
         ├── admin/page.tsx      # /admin (member/lead workspace)
         ├── auth/               # callback & signout route handlers
         └── api/                # REST JSON & multipart route handlers
@@ -196,6 +205,11 @@ All non-2xx API responses return `{ "error": "..." }`.
 | `/api/point-events/[id]` | `PATCH` | `lead` | Sets `isVoided` on a `point_event` & recomputes leaderboard |
 | `/api/point-events/[id]` | `DELETE` | `lead` | Deletes a `point_event` & recomputes leaderboard |
 | `/api/users/[id]/role` | `PATCH` | `lead` | Updates another user's role (`user` / `member` / `lead`) |
+| `/api/codelphi` | `GET` | Public / Staff | Lists published issues (or all drafts + published with `?scope=admin`) |
+| `/api/codelphi` | `POST` | `member`, `lead` | Creates a new Codelphi article (`draft` or `published`) |
+| `/api/codelphi/[id]` | `GET` | `member`, `lead` | Fetches full Codelphi article JSON for editing |
+| `/api/codelphi/[id]` | `PATCH` | `member`, `lead` | Updates article content or toggles `status` (`draft` / `published`) |
+| `/api/codelphi/[id]` | `DELETE` | `member`, `lead` | Deletes a Codelphi article |
 
 ---
 

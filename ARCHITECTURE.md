@@ -14,8 +14,8 @@ This project follows the standard **Next.js App Router** layout (`src/app/`, `sr
   - `admin.ts` — Service-role client (`SUPABASE_SERVICE_ROLE_KEY`, **server-only**)
   - `proxy.ts` — Session refresh & unauthenticated route redirects (called by `src/proxy.ts`)
   - `request-origin.ts` — Proxy-aware origin resolution (`x-forwarded-host` / `x-forwarded-proto`) for production deployments such as Vercel
-- **`src/lib/services/`** — Server-side business logic (`users.ts`, `codeforces.ts`, `events.ts`, `formula.ts`, `ranklist.ts`, `leaderboard.ts`, `point-events.ts`).
-- **`src/types/`** — Pure TypeScript contracts (`auth.ts`, `codeforces.ts`, `events.ts`) shared between server routes and UI components.
+- **`src/lib/services/`** — Server-side business logic (`users.ts`, `codeforces.ts`, `events.ts`, `formula.ts`, `ranklist.ts`, `leaderboard.ts`, `point-events.ts`, `codelphi.ts`).
+- **`src/types/`** — Pure TypeScript contracts (`auth.ts`, `codeforces.ts`, `events.ts`, `codelphi.ts`) shared between server routes and UI components.
 
 ---
 
@@ -38,3 +38,6 @@ This project follows the standard **Next.js App Router** layout (`src/app/`, `sr
    - `public.recompute_event_leaderboard(uuid)` atomically rebuilds `public.event_leaderboard` from active registrations (`status = 'registered'`) and non-voided `point_events` (`is_voided = false`).
 6. **Public Leaderboard Role Privacy**
    - `LeaderboardEntry` exposes only `isMember: boolean` (`role !== 'user'`), signaling both `member` and `lead` accounts uniformly as **Member** on leaderboards.
+7. **Codelphi Draft Privacy & Structured JSONB Validation**
+   - `codelphi_issues` RLS only exposes `status = 'published'` rows publicly; drafts are readable only by `member` and `lead`.
+   - `validateCodelphiPayload()` in `src/lib/services/codelphi.ts` validates every `ArticleBlock` variant and checks `http(s)` URLs on `image`, `practice`, and `references` entries before writing to Postgres.

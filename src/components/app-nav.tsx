@@ -2,7 +2,7 @@ import Link from 'next/link'
 import type { UserRole } from '@/types/auth'
 
 interface AppNavProps {
-  activeTab: 'dashboard' | 'codyssey' | 'leaderboard' | 'events' | 'admin'
+  activeTab: 'dashboard' | 'codyssey' | 'leaderboard' | 'events' | 'codelphi' | 'admin'
   role: UserRole
 }
 
@@ -39,6 +39,9 @@ export function AppNav({ activeTab, role }: AppNavProps) {
             </Link>
             <Link href="/events" className={linkClass('events')}>
               Events
+            </Link>
+            <Link href="/codelphi" className={linkClass('codelphi')}>
+              Codelphi
             </Link>
             {isStaff ? (
               <Link href="/admin" className={linkClass('admin')}>
