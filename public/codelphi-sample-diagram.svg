@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 260" fill="none">
+  <rect width="720" height="260" rx="16" fill="#0f172a" />
+  <rect x="1" y="1" width="718" height="258" rx="15" stroke="#334155" stroke-width="2" />
+
+  <text x="36" y="42" fill="#818cf8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700">
+    SOS DP / SUBMASK TRANSITION (EXAMPLE UPLOADED FIGURE)
+  </text>
+
+  <rect x="40" y="76" width="170" height="116" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5" />
+  <text x="125" y="108" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="14" font-weight="700">Mask 101</text>
+  <text x="125" y="134" text-anchor="middle" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">Bit 2 = 1, Bit 0 = 1</text>
+  <text x="125" y="162" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="13">dp[101][i] = base</text>
+
+  <rect x="275" y="76" width="170" height="116" rx="12" fill="#1e293b" stroke="#a855f7" stroke-width="1.5" />
+  <text x="360" y="108" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="14" font-weight="700">Drop Bit 0 -> 100</text>
+  <text x="360" y="134" text-anchor="middle" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">S(mask ^ 2^i, i)</text>
+  <text x="360" y="162" text-anchor="middle" fill="#c084fc" font-family="ui-monospace, monospace" font-size="13">+ dp[100][i]</text>
+
+  <rect x="510" y="76" width="170" height="116" rx="12" fill="#1e293b" stroke="#10b981" stroke-width="1.5" />
+  <text x="595" y="108" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="14" font-weight="700">Total F[101]</text>
+  <text x="595" y="134" text-anchor="middle" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">All submasks summed</text>
+  <text x="595" y="162" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="13">O(N * 2^N) total</text>
+
+  <path d="M214 134 H268" stroke="#64748b" stroke-width="2" stroke-linecap="round" />
+  <path d="M262 128 L270 134 L262 140" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M449 134 H503" stroke="#64748b" stroke-width="2" stroke-linecap="round" />
+  <path d="M497 128 L505 134 L497 140" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+  <text x="36" y="232" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12">
+    Tip: Export clean PNG, SVG, or WebP diagrams from Excalidraw or Figma and drop them straight into an Image block.
+  </text>
+</svg>

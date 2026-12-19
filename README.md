@@ -71,7 +71,11 @@ It handles NITC-only Google authentication, Codeforces handle ownership verifica
 - Leads can also **promote or demote any other user** (`user`, `member`, `lead`) from the **Manage User Roles** table in `/admin` (self-role edits are blocked to prevent accidental lockout).
 
 ### 9. Codelphi Editorial Articles (`/codelphi`, `/codelphi/[slug]`, `/admin`)
-- **Members & Leads** can author structured Codelphi articles in `/admin` (`tldr`, `prerequisites`, typed `sections` JSONB blocks, `practice`, `references`, `closing`, `topics`, `reading_minutes`, `issue_number`).
+- **Members & Leads** can author structured Codelphi articles in `/admin` using the visual block editor (no raw JSON required):
+  - Reorderable **Sections** and **Blocks** supporting all 10 block types (`paragraph` with inline Bold/Italic/Code toolbar, `heading`, `list`, `callout`, `steps`, `table` grid, `code`, `image`, `figure`, `quote`).
+  - **Automatic Image Uploads:** Drag-and-drop, paste (`Ctrl+V`), or pick PNG/JPG/WebP/GIF images (up to 5 MB) directly inside the editor; `/api/codelphi/upload` uploads them to the public `codelphi-assets` Supabase Storage bucket and fills in the URL automatically.
+  - Visual **Practice Problems** and **References** editors plus a **Live Preview** tab before publishing.
+  - **Authoring Guide (`/admin/codelphi-guide`):** Accessible from the Codelphi Articles header in `/admin`, documenting the workflow, inline formatting, image uploads, and live published previews of every block and article section.
 - Articles can be saved as **Draft**, **Published**, reverted to **Draft**, edited, previewed, or deleted—with automatic path revalidation on `/codelphi` and `/codelphi/[slug]`.
 - `/codelphi` displays published issues with search and topic-chip filtering; `/codelphi/[slug]` renders the full editorial reading view (and lets staff preview drafts).
 
@@ -113,8 +117,8 @@ Standard Next.js App Router layout:
     │                           #   leaderboard, point-events, ranklist, formula, codelphi)
     ├── components/
     │   ├── views/              # Page-level UI views (dashboard, events, event-detail,
-    │   │                       #   leaderboard, codelphi-list, codelphi-article, admin,
-    │   │                       #   no-current-season)
+    │   │                       #   leaderboard, codelphi-list, codelphi-article,
+    │   │                       #   codelphi-guide, admin, no-current-season)
     │   └── *.tsx               # Reusable & client components (nav, forms, tables, buttons)
     └── app/
         ├── layout.tsx          # Root HTML shell
@@ -130,6 +134,8 @@ Standard Next.js App Router layout:
         ├── codelphi/page.tsx   # /codelphi -> published editorial archive
         ├── codelphi/[slug]/page.tsx
         ├── admin/page.tsx      # /admin (member/lead workspace)
+        ├── admin/codelphi-guide/page.tsx
+        │                       # /admin/codelphi-guide (authoring guide + live block catalog)
         ├── auth/               # callback & signout route handlers
         └── api/                # REST JSON & multipart route handlers
 ```
@@ -207,6 +213,7 @@ All non-2xx API responses return `{ "error": "..." }`.
 | `/api/users/[id]/role` | `PATCH` | `lead` | Updates another user's role (`user` / `member` / `lead`) |
 | `/api/codelphi` | `GET` | Public / Staff | Lists published issues (or all drafts + published with `?scope=admin`) |
 | `/api/codelphi` | `POST` | `member`, `lead` | Creates a new Codelphi article (`draft` or `published`) |
+| `/api/codelphi/upload` | `POST` | `member`, `lead` | Uploads PNG/JPG/WebP/GIF image (≤ 5 MB) to Supabase Storage `codelphi-assets` |
 | `/api/codelphi/[id]` | `GET` | `member`, `lead` | Fetches full Codelphi article JSON for editing |
 | `/api/codelphi/[id]` | `PATCH` | `member`, `lead` | Updates article content or toggles `status` (`draft` / `published`) |
 | `/api/codelphi/[id]` | `DELETE` | `member`, `lead` | Deletes a Codelphi article |

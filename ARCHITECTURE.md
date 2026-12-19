@@ -14,7 +14,7 @@ This project follows the standard **Next.js App Router** layout (`src/app/`, `sr
   - `admin.ts` — Service-role client (`SUPABASE_SERVICE_ROLE_KEY`, **server-only**)
   - `proxy.ts` — Session refresh & unauthenticated route redirects (called by `src/proxy.ts`)
   - `request-origin.ts` — Proxy-aware origin resolution (`x-forwarded-host` / `x-forwarded-proto`) for production deployments such as Vercel
-- **`src/lib/services/`** — Server-side business logic (`users.ts`, `codeforces.ts`, `events.ts`, `formula.ts`, `ranklist.ts`, `leaderboard.ts`, `point-events.ts`, `codelphi.ts`).
+- **`src/lib/services/`** — Server-side business logic (`users.ts`, `codeforces.ts`, `events.ts`, `formula.ts`, `ranklist.ts`, `leaderboard.ts`, `point-events.ts`, `codelphi.ts`, `codelphi-storage.ts`).
 - **`src/types/`** — Pure TypeScript contracts (`auth.ts`, `codeforces.ts`, `events.ts`, `codelphi.ts`) shared between server routes and UI components.
 
 ---
